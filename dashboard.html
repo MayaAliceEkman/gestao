@@ -325,6 +325,11 @@
 
   /* Table */
   .table-scroll { overflow-x: auto; }
+  .table-scroll thead th {
+    position: sticky; top: 0; z-index: 6;
+    background: linear-gradient(180deg, #121d35 0%, #0e1729 100%);
+    box-shadow: inset 0 -1px 0 var(--border), 0 8px 16px -12px rgba(0,0,0,.95);
+  }
   table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
   th {
     text-align: left;
@@ -1443,7 +1448,7 @@
 
       <div class="panel">
         <div class="panel-title"><span class="dot" style="background:var(--neon-orange)"></span> Variação individual dos alunos (PP1 → PP2 → PP3)</div>
-        <div class="table-scroll" style="max-height:420px;overflow-y:auto">
+        <div class="table-scroll" style="max-height:calc(100vh - 280px);overflow-y:auto">
           <table>
             <thead>
               <tr>
