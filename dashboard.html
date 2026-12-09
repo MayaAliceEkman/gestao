@@ -892,7 +892,7 @@
     </div>
                                                             <!-- PPCOMP:NAV:START -->
     <div class="nav-item" data-view="ppcomp"><span class="icon">▦</span> Provas por componente</div>
-    <!-- PPCOMP:NAV:END -->                                                            <!-- RAIOX:NAV:START -->
+    <!-- PPCOMP:NAV:END -->                                                                            <!-- RAIOX:NAV:START -->
     <div class="nav-item" data-view="raiox"><span class="icon">🖨</span> Imprimir raio-x</div>
     <!-- RAIOX:NAV:END --><div class="nav-item" data-view="diagnostica">
       <span class="icon">◎</span> Aval. Diagnóstica
@@ -1757,6 +1757,10 @@
     
     
     
+    
+    
+    
+    
     <!-- RAIOX:VIEW:START -->
     <style>
       #view-raiox .rx-grid { display: grid; grid-template-columns: 320px 1fr; gap: 16px; align-items: start; }
@@ -1801,7 +1805,7 @@
       #rxFolha .rx-doc { text-align: right; font-size: 8.5px; color: #8ba0c0; line-height: 1.35; }
       #rxFolha .rx-doc b { color: #cbd5e1; font-weight: 600; }
 
-      #rxFolha .rx-hero { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; margin: 12px 0 0; }
+      #rxFolha .rx-hero { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 12px 0 0; }
       #rxFolha .rx-aluno { font-size: 22px; font-weight: 800; letter-spacing: -.01em; line-height: 1.15; color: #f8fafc; }
       #rxFolha .rx-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
       #rxFolha .rx-chip {
@@ -1809,9 +1813,19 @@
         border: 1px solid rgba(148,163,184,.3); border-radius: 999px; padding: 2px 7px; background: rgba(148,163,184,.08);
       }
       #rxFolha .rx-chip.cy { color: #67e8f9; border-color: rgba(34,211,238,.45); background: rgba(34,211,238,.1); }
-      #rxFolha .rx-selo { text-align: right; flex: 0 0 auto; }
-      #rxFolha .rx-selo .v { font-size: 12px; font-weight: 800; letter-spacing: .04em; }
-      #rxFolha .rx-selo .l { font-size: 7.5px; text-transform: uppercase; letter-spacing: .12em; color: #7c8db0; margin-top: 1px; }
+      #rxFolha .rx-pres {
+        flex: 0 0 auto; min-width: 158px; border-radius: 10px; padding: 6px 10px 7px;
+        border: 1px solid var(--p); border-left: 3px solid var(--p); background: var(--pf);
+      }
+      #rxFolha .rx-pres .l { font-size: 7px; text-transform: uppercase; letter-spacing: .13em; color: #9fb0cc; font-weight: 700; }
+      #rxFolha .rx-pres .linha { display: flex; align-items: baseline; gap: 7px; margin-top: 1px; }
+      #rxFolha .rx-pres .v { font-family: Orbitron, Inter, sans-serif; font-size: 19px; font-weight: 700; line-height: 1.05; color: var(--p); letter-spacing: .01em; }
+      #rxFolha .rx-pres .v i { font-style: normal; font-size: 9px; margin-left: 1px; }
+      #rxFolha .rx-pres .nvl { font-size: 8px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--p); }
+      #rxFolha .rx-pres .t { position: relative; height: 4px; border-radius: 999px; background: rgba(148,163,184,.18); margin-top: 4px; }
+      #rxFolha .rx-pres .t i { display: block; height: 100%; border-radius: 999px; background: var(--p); }
+      #rxFolha .rx-pres .s { font-size: 7px; color: #8ba0c0; margin-top: 3px; letter-spacing: .02em; }
+      #rxFolha .rx-pres .s b { color: var(--p); font-weight: 800; font-size: 9px; letter-spacing: .02em; }
 
       #rxFolha .rx-resumo {
         margin-top: 12px; padding: 8px 11px; border-radius: 7px; font-size: 10px; color: #c7d5ec;
@@ -1819,7 +1833,7 @@
       }
       #rxFolha .rx-resumo b { color: #f1f5f9; font-weight: 700; }
 
-      #rxFolha .rx-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin-top: 12px; }
+      #rxFolha .rx-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-top: 12px; }
       #rxFolha .rx-kpi {
         border: 1px solid var(--rx-line); border-radius: 9px; padding: 7px 9px 6px;
         background: linear-gradient(180deg, rgba(30,41,59,.5), rgba(15,23,42,.55));
@@ -1854,7 +1868,7 @@
       #rxFolha .rx-nivel .sub { font-size: 7px; color: #8ba0c0; margin-top: 3px; letter-spacing: .02em; }
       #rxFolha .rx-nivel.vazio { opacity: .7; }
       #rxFolha .rx-card { border: 1px solid var(--rx-line); border-radius: 10px; padding: 10px 12px; background: rgba(15,23,42,.55); }
-      #rxFolha .rx-radar { position: relative; height: 200px; }
+      #rxFolha .rx-radar { position: relative; height: 190px; }
 
       #rxFolha .rx-bars { display: flex; flex-direction: column; gap: 4px; }
       #rxFolha .rx-bar { display: grid; grid-template-columns: 30px 1fr 34px; align-items: center; gap: 6px; }
@@ -1868,7 +1882,7 @@
       #rxFolha .rx-legenda b { width: 7px; height: 7px; border-radius: 2px; display: inline-block; }
 
       #rxFolha table { width: 100%; border-collapse: collapse; font-size: 9.5px; }
-      #rxFolha th, #rxFolha td { padding: 3.6px 6px; border-bottom: 1px solid rgba(148,163,184,.12); }
+      #rxFolha th, #rxFolha td { padding: 3.4px 6px; border-bottom: 1px solid rgba(148,163,184,.12); }
       #rxFolha th { text-align: left; font-size: 7.5px; letter-spacing: .1em; text-transform: uppercase; color: #8ba0c0; border-bottom: 1px solid rgba(56,189,248,.28); }
       #rxFolha td.n, #rxFolha th.n { text-align: right; font-variant-numeric: tabular-nums; }
       #rxFolha td.d { font-weight: 700; }
@@ -4615,6 +4629,10 @@ const PPCOMP = {"PP1":{"6A":[{"ra":"120600230","nome":"ALICE INACIO FERREIRA","p
 
 
 
+
+
+
+
 <!-- RAIOX:SCRIPT:START -->
 <div id="rxPrintRoot"></div>
 <script>
@@ -4694,8 +4712,10 @@ const PPCOMP = {"PP1":{"6A":[{"ra":"120600230","nome":"ALICE INACIO FERREIRA","p
     const referencia = comps.length ? ('componentes da ' + prova) : (ultimaCons ? ('consolidado da ' + ultimaCons) : 'sem nota registrada');
     const hoje = new Date().toLocaleDateString('pt-BR');
     const pres = a.pres;
-    const cls = pres ? (pres.a >= 95 ? 'Excelente' : pres.a >= 85 ? 'Regular' : pres.a >= 75 ? 'Atenção' : 'Risco de reprovação') : '—';
-    const corPres = pres ? corFaixa(pres.a) : '#64748b';
+    const fp = pres ? (pres.a >= 85 ? { nome: 'Excelente', cor: '#34d399', fundo: 'rgba(52,211,153,.12)' }
+      : pres.a >= 75 ? { nome: 'Atenção', cor: '#f59e0b', fundo: 'rgba(245,158,11,.12)' }
+      : { nome: 'Crítico', cor: '#f43f5e', fundo: 'rgba(244,63,94,.14)' })
+      : { nome: 'Sem registro', cor: '#64748b', fundo: 'rgba(100,116,139,.12)' };
 
     const pares = comps.map(k => ({ k, nota: comp[k], mt: mediaTurma(a.turma, prova, k), dif: comp[k] - (mediaTurma(a.turma, prova, k) || 0) }));
     const fortes = pares.slice().sort((x, y) => y.dif - x.dif).slice(0, 2);
@@ -4742,7 +4762,7 @@ const PPCOMP = {"PP1":{"6A":[{"ra":"120600230","nome":"ALICE INACIO FERREIRA","p
       const melhor = fortes[0], pior = fracos[0] || pares.slice().sort((x, y) => x.dif - y.dif)[0];
       resumo += `Melhor componente: <b>${ROT[melhor.k]}</b> (${f(melhor.nota)}%); maior atenção em <b>${ROT[pior.k]}</b> (${f(pior.nota)}%, ${sinal(pior.dif)} p.p. em relação à turma).`;
     }
-    if (pres) resumo += ` Presença anual de <b>${pres.a}%</b> (${cls.toLowerCase()}).`;
+    if (pres) resumo += ` Presença anual de <b>${pres.a}%</b> (${fp.nome.toLowerCase()}), com <b>${Math.max(0, Math.round(100 - pres.a))}%</b> de faltas.`;
 
     const linhaCons = PROVAS.map(p => `<td class="n" style="font-weight:700;color:${corFaixa(a.cons[p])}">${f(a.cons[p])}</td>`).join('');
     const linhasComp = pares.map(x => {
@@ -4805,9 +4825,14 @@ const PPCOMP = {"PP1":{"6A":[{"ra":"120600230","nome":"ALICE INACIO FERREIRA","p
             <span class="rx-chip">${referencia}</span>
           </div>
         </div>
-        <div class="rx-selo">
-          <div class="v" style="color:${corPres}">${cls}</div>
-          <div class="l">Faixa de presença</div>
+        <div class="rx-pres" style="--p:${fp.cor};--pf:${fp.fundo}">
+          <div class="l">Presença anual</div>
+          <div class="linha">
+            <span class="v">${pres ? pres.a + '<i>%</i>' : '—'}</span>
+            <span class="nvl">${fp.nome}</span>
+          </div>
+          <div class="t"><i style="width:${pres ? Math.max(1, Math.min(100, pres.a)) : 0}%"></i></div>
+          <div class="s">${pres ? `<b>${Math.max(0, Math.round(100 - pres.a))}% de faltas</b> · semana ${pres.s == null ? '—' : pres.s + '%'} · anterior ${pres.sa == null ? '—' : pres.sa + '%'}` : 'chamada não lançada'}</div>
         </div>
       </div>
 
@@ -4823,11 +4848,6 @@ const PPCOMP = {"PP1":{"6A":[{"ra":"120600230","nome":"ALICE INACIO FERREIRA","p
           <div class="l">Média das provas</div>
           <div class="v" style="color:#e8eefc">${consolidadoMedio(a) == null ? '—' : f(consolidadoMedio(a)) + '<span style="font-size:10px">%</span>'}</div>
           <div class="rx-mini">${minis}</div>
-        </div>
-        <div class="rx-kpi" style="--k:${corPres}">
-          <div class="l">Presença anual</div>
-          <div class="v" style="color:${corPres}">${pres ? pres.a : '—'}<span style="font-size:10px">%</span></div>
-          <div class="s">${pres ? `semana ${pres.s == null ? '—' : pres.s + '%'} · anterior ${pres.sa == null ? '—' : pres.sa + '%'}` : 'sem registro'}</div>
         </div>
         <div class="rx-kpi" style="--k:#3b82f6">
           <div class="l">Acima da média</div>
