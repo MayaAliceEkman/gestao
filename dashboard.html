@@ -382,6 +382,14 @@
     border: 1px solid rgba(34,211,238,.4); background: rgba(34,211,238,.12);
   }
   .st-foto.iniciais { display: flex; align-items: center; justify-content: center; font-size: .55rem; font-weight: 700; color: var(--neon-cyan); letter-spacing: .02em; }
+  /* avatar dentro dos cards de ranking (foto ocupa o circulo) */
+  .rank-avatar { overflow: hidden; }
+  .av-img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
+  .av-ini { font-family: 'Orbitron', sans-serif; font-size: .72rem; font-weight: 700; letter-spacing: .03em; }
+  .podium-avatar .av-ini { font-size: 1.1rem; }
+  /* resultado de busca (Top 10 / Lista Negra) com foto ao lado do nome */
+  .bc-id { display: flex; align-items: center; gap: 9px; min-width: 0; }
+  .bc-id .bc-nome, .bc-id .bc-turma { min-width: 0; }
   #turmaStudentsTable tr.st-row { cursor: pointer; }
   #turmaStudentsTable tr.st-row:hover td { background: rgba(34,211,238,0.08); }
   #turmaStudentsTable tr.st-row:focus-visible { outline: 2px solid var(--neon-cyan); outline-offset: -2px; }
@@ -2089,7 +2097,7 @@ function renderRanking(appKey, containerId) {
     const icon = s.genero === 'F' ? '👩' : '👨';
     return `<div class="rank-card ${medal}">
       <div class="rank-pos">#${pos}</div>
-      <div class="rank-avatar ${s.genero}">${icon}</div>
+      <div class="rank-avatar ${s.genero}">${avatarCard(s.ra || raDoAluno(s.nome, s.turma), s.nome)}</div>
       <div class="rank-info">
         <div class="rank-name">${s.nome}</div>
         <div class="rank-meta">${s.turmaLabel}</div>
@@ -2108,6 +2116,42 @@ let top10BuscaTxt = '';
 const normBusca = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const escHtml = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+// ---- avatares (foto do aluno com fallback nas iniciais) ----
+const iniciaisAluno = nome => String(nome || '?').trim().split(/\s+/).slice(0, 2).map(p => p[0]).join('').toUpperCase();
+const fotoDoAluno = ra => (window.FOTOS || {})[String(ra)] || null;
+
+function raDoAluno(nome, chave) {
+  const alvo = normBusca(nome).trim();
+  if (!alvo) return null;
+  let reserva = null;
+  for (const k of Object.keys(studentData)) {
+    const label = (turmasData[k] && turmasData[k].nome) || k;
+    const arr = studentData[k] || [];
+    for (let i = 0; i < arr.length; i++) {
+      if (normBusca(arr[i].nome).trim() !== alvo) continue;
+      if (chave && (k === chave || label === chave)) return arr[i].ra;
+      if (!reserva) reserva = arr[i].ra;
+    }
+  }
+  return reserva;
+}
+
+// 26px, igual a coluna ALUNO da aba Turmas
+function avatarLinha(ra, nome) {
+  const foto = fotoDoAluno(ra);
+  return foto
+    ? `<img class="st-foto" src="${foto}" alt="">`
+    : `<span class="st-foto iniciais">${escHtml(iniciaisAluno(nome))}</span>`;
+}
+
+// conteudo do circulo nos cards de ranking
+function avatarCard(ra, nome) {
+  const foto = fotoDoAluno(ra);
+  return foto
+    ? `<img class="av-img" src="${foto}" alt="">`
+    : `<span class="av-ini">${escHtml(iniciaisAluno(nome))}</span>`;
+}
+
 // card padrão dos resultados de busca (Top 10 e Lista Negra)
 function buscaCard(o) {
   const cor = n => n == null ? 'var(--muted)' : n < 31 ? '#fb7185' : n < 54 ? '#fbbf24' : n < 80 ? '#34d399' : '#22d3ee';
@@ -2117,7 +2161,7 @@ function buscaCard(o) {
     .map(([r, v]) => `<div class="bc-nota"><span>${r}</span><strong style="color:${cor(v)}">${fm(v)}</strong></div>`).join('');
   return `<div class="busca-card${o.danger ? ' danger' : ''}">
     <div class="bc-pos">${o.pos ? '#' + o.pos : '—'}</div>
-    <div><div class="bc-nome">${escHtml(o.nome)}</div><div class="bc-turma">${escHtml(o.turma)}</div></div>
+    <div class="bc-id">${avatarLinha(o.ra || raDoAluno(o.nome, o.turma), o.nome)}<div><div class="bc-nome">${escHtml(o.nome)}</div><div class="bc-turma">${escHtml(o.turma)}</div></div></div>
     <div class="bc-score">${o.score == null ? '—' : fmtPct(o.score)}</div>
     <div class="bc-chips">${chips}</div>
     <div class="bc-notas">${notas}</div>
@@ -2382,7 +2426,7 @@ function renderTop10(app, modo, turma) {
       const cls = pos === 1 ? 'p1' : pos === 2 ? 'p2' : 'p3';
       return `<div class="podium-card ${cls}" data-aluno="${escHtml(s.nome)}" data-turma="${escHtml(s.turmaLabel || '')}" title="Ver ficha de ${escHtml(s.nome)}">
         <div class="podium-medal">${pos}º LUGAR</div>
-        <div class="rank-avatar ${s.genero || 'U'} podium-avatar">${icone(s)}</div>
+        <div class="rank-avatar ${s.genero || 'U'} podium-avatar">${avatarCard(s.ra || raDoAluno(s.nome, s.turma || s.turmaKey), s.nome)}</div>
         <div class="podium-name">${s.nome}</div>
         <div class="podium-class">${s.turmaLabel || ''}</div>
         <div class="podium-score">${pct(s.nota)}</div>
@@ -2395,7 +2439,7 @@ function renderTop10(app, modo, turma) {
   if (resto) {
     resto.innerHTML = lista.slice(3).map((s, i) => `<div class="rank-card" data-aluno="${escHtml(s.nome)}" data-turma="${escHtml(s.turmaLabel || '')}" title="Ver ficha de ${escHtml(s.nome)}">
       <div class="rank-pos">#${i + 4}</div>
-      <div class="rank-avatar ${s.genero || 'U'}">${icone(s)}</div>
+      <div class="rank-avatar ${s.genero || 'U'}">${avatarCard(s.ra || raDoAluno(s.nome, s.turma || s.turmaKey), s.nome)}</div>
       <div class="rank-info">
         <div class="rank-name">${s.nome}</div>
         <div class="rank-meta">${s.turmaLabel || ''}</div>
@@ -2499,7 +2543,7 @@ function lnPool(app) {
   Object.keys(studentData).forEach(k => {
     const turmaLabel = (turmasData[k] && turmasData[k].nome) ? turmasData[k].nome : k;
     studentData[k].forEach(s => out.push({
-      nome: s.nome, turmaLabel, turmaKey: k,
+      nome: s.nome, ra: s.ra, turmaLabel, turmaKey: k,
       pp1: s.pp1, pp2: s.pp2, pp3: s.pp3
     }));
   });
@@ -2628,7 +2672,7 @@ function renderListaNegra(app, modo, turma) {
       const baseTxt = lnApp === 'consolidado' ? ` · ${s.base} de 3 provas` : '';
       return `<div class="rank-card danger" data-aluno="${escHtml(s.nome)}" data-turma="${escHtml(s.turmaLabel || '')}" title="Ver ficha de ${escHtml(s.nome)}">
         <div class="rank-pos">#${i + 1}</div>
-        <div class="rank-avatar U">👤</div>
+        <div class="rank-avatar U">${avatarCard(s.ra || raDoAluno(s.nome, s.turmaLabel || s.turmaKey), s.nome)}</div>
         <div class="rank-info">
           <div class="rank-name">${s.nome}</div>
           <div class="rank-meta">${s.turmaLabel} · <span class="lvl ${lv.cls}">${lv.txt}</span>${baseTxt}</div>
@@ -4047,7 +4091,7 @@ function renderNiveis(nivel) {
   document.getElementById('nvTabela').innerHTML = lista.length ? lista.map((s, n) => {
     const idx = studentData[s.turmaKey].findIndex(x => x.nome === s.nome && x.pp1 === s.pp1 && x.pp2 === s.pp2 && x.pp3 === s.pp3);
     return `<tr class="nv-row" data-k="${s.turmaKey}" data-i="${idx}" style="--c:${N.cor}">
-      <td style="color:var(--muted)">${n + 1}</td><td><strong>${escHtml(s.nome)}</strong></td><td>${s.turmaLabel}</td>
+      <td style="color:var(--muted)">${n + 1}</td><td><div class="st-aluno">${avatarLinha(s.ra || raDoAluno(s.nome, s.turmaLabel), s.nome)}<strong>${escHtml(s.nome)}</strong></div></td><td>${s.turmaLabel}</td>
       ${cel(s.pp1)}${cel(s.pp2)}${cel(s.pp3)}
       <td><strong style="color:${N.cor}">${fmtPct(s.nota)}</strong></td><td><span class="nv-tag">${N.Rot}</span></td></tr>`;
   }).join('') : `<tr><td colspan="8" style="color:var(--muted);padding:18px">Nenhum aluno ${N.rot} com esses filtros.</td></tr>`;
@@ -4384,8 +4428,9 @@ function renderPresenca(nivel) {
     const varTxt = d === 0 ? '<span class="pr-flat">= 0 p.p.</span>' : `<span class="${d > 0 ? 'pr-up' : 'pr-down'}">${d > 0 ? '▲ +' : '▼ −'}${Math.abs(d)} p.p.</span>`;
     const notaTxt = s.nota == null ? '<span style="color:var(--muted)" title="Sem notas suficientes na Prova Paulista">—</span>' : `<strong style="color:${NV[nvDe(s.nota)].cor}">${fmtPct(s.nota)}</strong>`;
     const L = PR[s.nivel];
+    const raPr = (s.k != null && studentData[s.k] && studentData[s.k][s.i]) ? studentData[s.k][s.i].ra : raDoAluno(s.nome, s.turmaLabel);
     return `<tr class="nv-row${s.k == null ? ' pr-sem' : ''}" data-k="${s.k || ''}" data-i="${s.i}" style="--c:${L.cor}">
-      <td style="color:var(--muted)">${n + 1}</td><td><strong>${escHtml(s.nome)}</strong></td><td>${s.turmaLabel}</td>
+      <td style="color:var(--muted)">${n + 1}</td><td><div class="st-aluno">${avatarLinha(raPr, s.nome)}<strong>${escHtml(s.nome)}</strong></div></td><td>${s.turmaLabel}</td>
       <td><span class="pr-bar"><i style="width:${s.a}%;background:${L.cor}"></i></span><strong style="color:${L.cor}">${s.a}%</strong></td>
       <td style="color:${cP(s.s)}">${s.s}%</td><td style="color:${cP(s.sa)}">${s.sa}%</td><td>${varTxt}</td><td>${notaTxt}</td><td><span class="nv-tag">${L.Rot}</span></td></tr>`;
   }).join('') : `<tr><td colspan="9" style="color:var(--muted);padding:18px">Nenhum aluno com ${N.faixa} nesses filtros.</td></tr>`;
@@ -4572,7 +4617,7 @@ const PPCOMP = {"PP1":{"6A":[{"ra":"120600230","nome":"ALICE INACIO FERREIRA","p
       const key = a.turma + '|' + a.ra;
       const ativo = key === selKey ? ' style="background:rgba(34,211,238,0.10)"' : '';
       return `<tr class="nv-row" data-key="${key}"${ativo} style="cursor:pointer">
-        <td>${a.nome}</td>
+        <td><div class="st-aluno">${avatarLinha(a.ra, a.nome)}<span>${a.nome}</span></div></td>
         <td style="color:var(--muted)">${NOMES[a.turma] || a.turma}</td>
         ${comps.map(k => `<td style="text-align:center;font-weight:700;color:${COR(a[k])}">${FMT(a[k])}</td>`).join('')}
         <td style="text-align:center;font-weight:700">${FMT(a.acertos)}</td>
