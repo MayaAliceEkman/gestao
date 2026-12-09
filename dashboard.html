@@ -330,6 +330,35 @@
     background: linear-gradient(180deg, #121d35 0%, #0e1729 100%);
     box-shadow: inset 0 -1px 0 var(--border), 0 8px 16px -12px rgba(0,0,0,.95);
   }
+  /* coluna congelada na rolagem horizontal */
+  .table-scroll tbody td:first-child,
+  .table-scroll thead th:first-child {
+    position: sticky; left: 0; z-index: 5;
+    background: #0e1729;
+    box-shadow: 1px 0 0 var(--border), 6px 0 12px -10px rgba(0,0,0,.95);
+  }
+  .table-scroll thead th:first-child {
+    z-index: 7;
+    background: linear-gradient(180deg, #121d35 0%, #0e1729 100%);
+  }
+  /* tabelas com "#" na 1a coluna: congela a coluna do nome (2a) */
+  .table-scroll.freeze-name tbody td:nth-child(2),
+  .table-scroll.freeze-name thead th:nth-child(2) {
+    position: sticky; left: 0; z-index: 5;
+    background: #0e1729;
+    box-shadow: 1px 0 0 var(--border), 6px 0 12px -10px rgba(0,0,0,.95);
+  }
+  .table-scroll.freeze-name thead th:nth-child(2) {
+    z-index: 7;
+    background: linear-gradient(180deg, #121d35 0%, #0e1729 100%);
+  }
+  .table-scroll.freeze-name tbody td:first-child,
+  .table-scroll.freeze-name thead th:first-child {
+    position: static; z-index: auto;
+    background: transparent; box-shadow: none;
+  }
+  /* cards de ranking abrem a ficha do aluno */
+  #view-top10 .rank-card, #view-top10 .podium-card, #view-listaNegra .rank-card { cursor: pointer; }
   table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
   th {
     text-align: left;
@@ -1596,7 +1625,7 @@
 
       <div class="panel">
         <div class="panel-title"><span class="dot" style="background:var(--neon-pink);box-shadow:0 0 10px var(--neon-pink)"></span> <span id="nvListaTitulo">Lista de alunos</span></div>
-        <div class="table-scroll" style="max-height:520px;overflow-y:auto">
+        <div class="table-scroll freeze-name" style="max-height:520px;overflow-y:auto">
           <table class="nv-table">
             <thead><tr><th>#</th><th>Aluno</th><th>Turma</th><th>PP1</th><th>PP2</th><th>PP3</th><th id="nvThNota">Nota</th><th>Nível</th></tr></thead>
             <tbody id="nvTabela"></tbody>
@@ -1694,7 +1723,7 @@
 
       <div class="panel">
         <div class="panel-title"><span class="dot" style="background:var(--neon-pink);box-shadow:0 0 10px var(--neon-pink)"></span> <span id="prListaTitulo">Lista de alunos</span></div>
-        <div class="table-scroll" style="max-height:520px;overflow-y:auto">
+        <div class="table-scroll freeze-name" style="max-height:520px;overflow-y:auto">
           <table class="nv-table pr-table">
             <thead id="prThead"><tr><th>#</th><th data-sort="nome" style="cursor:pointer">Aluno</th><th data-sort="turma" style="cursor:pointer">Turma</th><th data-sort="a" style="cursor:pointer">Presença anual</th><th data-sort="s" style="cursor:pointer">Sem. atual</th><th data-sort="sa" style="cursor:pointer">Sem. anterior</th><th data-sort="v" style="cursor:pointer">Variação</th><th data-sort="nota" style="cursor:pointer">Média das notas</th><th>Faixa</th></tr></thead>
             <tbody id="prTabela"></tbody>
@@ -1729,6 +1758,7 @@
       }
       #view-ppcomp .pc-scroll thead th[data-k] { background: #0d1628; }
       #view-ppcomp .pc-scroll thead th[data-k]:hover { color: var(--neon-cyan); }
+      #view-ppcomp .pc-scroll thead th:first-child { z-index: 8; }
     </style>
     <div id="view-ppcomp" class="view">
       <div class="page-header">
@@ -2350,7 +2380,7 @@ function renderTop10(app, modo, turma) {
       if (!s) return '';
       const pos = i + 1;
       const cls = pos === 1 ? 'p1' : pos === 2 ? 'p2' : 'p3';
-      return `<div class="podium-card ${cls}">
+      return `<div class="podium-card ${cls}" data-aluno="${escHtml(s.nome)}" data-turma="${escHtml(s.turmaLabel || '')}" title="Ver ficha de ${escHtml(s.nome)}">
         <div class="podium-medal">${pos}º LUGAR</div>
         <div class="rank-avatar ${s.genero || 'U'} podium-avatar">${icone(s)}</div>
         <div class="podium-name">${s.nome}</div>
@@ -2363,7 +2393,7 @@ function renderTop10(app, modo, turma) {
   // 4º ao 10º
   const resto = document.getElementById('top10Rest');
   if (resto) {
-    resto.innerHTML = lista.slice(3).map((s, i) => `<div class="rank-card">
+    resto.innerHTML = lista.slice(3).map((s, i) => `<div class="rank-card" data-aluno="${escHtml(s.nome)}" data-turma="${escHtml(s.turmaLabel || '')}" title="Ver ficha de ${escHtml(s.nome)}">
       <div class="rank-pos">#${i + 4}</div>
       <div class="rank-avatar ${s.genero || 'U'}">${icone(s)}</div>
       <div class="rank-info">
@@ -2596,7 +2626,7 @@ function renderListaNegra(app, modo, turma) {
     box.innerHTML = lista.map((s, i) => {
       const lv = nivelDe(s.nota);
       const baseTxt = lnApp === 'consolidado' ? ` · ${s.base} de 3 provas` : '';
-      return `<div class="rank-card danger">
+      return `<div class="rank-card danger" data-aluno="${escHtml(s.nome)}" data-turma="${escHtml(s.turmaLabel || '')}" title="Ver ficha de ${escHtml(s.nome)}">
         <div class="rank-pos">#${i + 1}</div>
         <div class="rank-avatar U">👤</div>
         <div class="rank-info">
@@ -4028,6 +4058,40 @@ function nvAbrirAluno(k, i) {
   document.querySelector('.nav-item[data-view="pesquisa"]').click();
   pqSelecionar(k, i);
 }
+
+// abre a ficha a partir do nome (cards de Top 10 e Lista Negra)
+function abrirAlunoPorNome(nome, rotuloTurma) {
+  const alvo = normBusca(nome).trim();
+  if (!alvo) return false;
+  let exato = null, reserva = null;
+  for (const k of Object.keys(studentData)) {
+    const label = (turmasData[k] && turmasData[k].nome) || k;
+    const arr = studentData[k] || [];
+    for (let i = 0; i < arr.length; i++) {
+      if (normBusca(arr[i].nome).trim() !== alvo) continue;
+      if (rotuloTurma && label === rotuloTurma) { exato = { k, i }; break; }
+      if (!reserva) reserva = { k, i };
+    }
+    if (exato) break;
+  }
+  const fim = exato || reserva;
+  if (!fim) return false;
+  nvAbrirAluno(fim.k, fim.i);
+  return true;
+}
+
+(function cardsAlunoInit() {
+  const cardDe = el => (el && el.closest) ? el.closest('#view-top10 .rank-card, #view-top10 .podium-card, #view-listaNegra .rank-card') : null;
+  const abrir = el => {
+    const c = cardDe(el);
+    if (c && c.dataset.aluno) abrirAlunoPorNome(c.dataset.aluno, c.dataset.turma || '');
+  };
+  document.addEventListener('click', e => abrir(e.target));
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    if (cardDe(e.target)) { e.preventDefault(); abrir(e.target); }
+  });
+})();
 
 (function nvInit() {
   const head = document.getElementById('navNiveisHead');
