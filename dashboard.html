@@ -137,14 +137,6 @@
     border-color: rgba(34,211,238,0.35);
     box-shadow: 0 0 20px rgba(34,211,238,0.15), inset 0 0 12px rgba(34,211,238,0.05);
   }
-  /* aba "Imprimir raio-x" em amarelo claro */
-  .nav-item[data-view="raiox"] { color: #fde68a; }
-  .nav-item[data-view="raiox"]:hover { background: rgba(253,230,138,0.10); color: #fef3c7; }
-  .nav-item[data-view="raiox"].active {
-    background: linear-gradient(90deg, rgba(253,230,138,0.18), rgba(253,230,138,0.06));
-    color: #fef08a; border-color: rgba(253,230,138,0.40);
-    box-shadow: 0 0 20px rgba(253,230,138,0.15), inset 0 0 12px rgba(253,230,138,0.05);
-  }
   .nav-item .icon {
     width: 22px;
     height: 22px;
@@ -794,32 +786,6 @@
   .pq-nv-delta { font-size: .74rem; font-weight: 600; }
   @media (max-width: 900px) { .pq-niveis { grid-template-columns: 1fr; } }
 
-
-  /* botão + para adicionar foto no avatar */
-  .pq-av-wrap { position: relative; width: 56px; height: 56px; flex: none; }
-  .pq-av-add {
-    position: absolute; right: -7px; bottom: -7px; width: 24px; height: 24px; padding: 0; border-radius: 50%;
-    background: var(--neon-cyan); color: #04121c; font: 800 17px/1 Inter, system-ui, sans-serif;
-    border: 2px solid #0a0f1e; cursor: pointer; display: flex; align-items: center; justify-content: center;
-    box-shadow: 0 0 12px rgba(34,211,238,.55); transition: transform .15s;
-  }
-  .pq-av-add:hover { transform: scale(1.15); }
-  .pq-fotos-tools { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
-  .pq-fotos-tools button {
-    background: rgba(34,211,238,.08); color: var(--neon-cyan); border: 1px solid rgba(34,211,238,.3);
-    border-radius: 8px; padding: 6px 12px; font-size: .75rem; cursor: pointer;
-  }
-  .pq-fotos-tools button:hover { background: rgba(34,211,238,.18); }
-  /* card de evolução por disciplina na pesquisa */
-  .pq-evo-panel{margin-bottom:16px}
-  .pq-evo-tab{width:100%;border-collapse:collapse;font-size:13px}
-  .pq-evo-tab th{text-align:right;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:#8ba0c0;font-weight:600;padding:9px 12px;border-bottom:1px solid rgba(56,189,248,.28);white-space:nowrap}
-  .pq-evo-tab th:first-child,.pq-evo-tab td:first-child{text-align:left}
-  .pq-evo-tab td{text-align:right;padding:9px 12px;border-bottom:1px solid rgba(148,163,184,.12);font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
-  .pq-evo-tab tr:last-child td{border-bottom:0}
-  .pq-evo-tab td.disc{font-weight:700;color:#f1f5f9}
-  .pq-evo-tab tr.cons td{background:rgba(34,211,238,.05)}
-  .pq-evo-tab td.mt{color:#94a3b8}
   /* card de presenca/faltas na pesquisa */
   .pq-pres { flex-basis: 100%; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
     margin-top: 12px; padding: 10px 14px; border-radius: 12px;
@@ -851,6 +817,31 @@
   .pq-legenda { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; font-size: .7rem; color: var(--muted); }
   .pq-legenda i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; }
   .pq-table td, .pq-table th { white-space: nowrap; }
+/* botão + para adicionar foto no avatar */
+  .pq-av-wrap { position: relative; width: 56px; height: 56px; flex: none; }
+  .pq-av-add {
+    position: absolute; right: -7px; bottom: -7px; width: 24px; height: 24px; padding: 0; border-radius: 50%;
+    background: var(--neon-cyan); color: #04121c; font: 800 17px/1 Inter, system-ui, sans-serif;
+    border: 2px solid #0a0f1e; cursor: pointer; display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 0 12px rgba(34,211,238,.55); transition: transform .15s;
+  }
+  .pq-av-add:hover { transform: scale(1.15); }
+  .pq-fotos-tools { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+  .pq-fotos-tools button {
+    background: rgba(34,211,238,.08); color: var(--neon-cyan); border: 1px solid rgba(34,211,238,.3);
+    border-radius: 8px; padding: 6px 12px; font-size: .75rem; cursor: pointer;
+  }
+  .pq-fotos-tools button:hover { background: rgba(34,211,238,.18); }
+  /* card de evolução por disciplina na pesquisa */
+  .pq-evo-panel{margin-bottom:16px}
+  .pq-evo-tab{width:100%;border-collapse:collapse;font-size:13px}
+  .pq-evo-tab th{text-align:right;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:#8ba0c0;font-weight:600;padding:9px 12px;border-bottom:1px solid rgba(56,189,248,.28);white-space:nowrap}
+  .pq-evo-tab th:first-child,.pq-evo-tab td:first-child{text-align:left}
+  .pq-evo-tab td{text-align:right;padding:9px 12px;border-bottom:1px solid rgba(148,163,184,.12);font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
+  .pq-evo-tab tr:last-child td{border-bottom:0}
+  .pq-evo-tab td.disc{font-weight:700;color:#f1f5f9}
+  .pq-evo-tab tr.cons td{background:rgba(34,211,238,.05)}
+  .pq-evo-tab td.mt{color:#94a3b8}
   @media (max-width: 1200px) { .pq-grid, .pq-pos { grid-template-columns: 1fr; } }
   @media (max-width: 600px) { .pq-pos-card { flex-direction: column; align-items: flex-start; gap: 10px; } .pq-tags { margin-left: 0; } }
 
@@ -3787,7 +3778,6 @@ function pqPosicoes(k, st) {
   });
 }
 
-// ---- card "Evolução nas Provas Paulistas" (todas as disciplinas) da aba Pesquisa
 function pqEvolucao(k, st) {
   const PR = ['PP1', 'PP2', 'PP3'];
   const ROT = { mat:'MAT', port:'PORT', ing:'ING', hist:'HIST', geo:'GEO', cie:'CIE', filo:'FILO', soc:'SOC', bio:'BIO', fis:'FÍS', qui:'QUI', fin:'FIN', tec:'TEC' };
