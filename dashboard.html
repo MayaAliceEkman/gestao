@@ -137,6 +137,14 @@
     border-color: rgba(34,211,238,0.35);
     box-shadow: 0 0 20px rgba(34,211,238,0.15), inset 0 0 12px rgba(34,211,238,0.05);
   }
+  /* aba "Imprimir raio-x" em amarelo claro */
+  .nav-item[data-view="raiox"] { color: #fde68a; }
+  .nav-item[data-view="raiox"]:hover { background: rgba(253,230,138,0.10); color: #fef3c7; }
+  .nav-item[data-view="raiox"].active {
+    background: linear-gradient(90deg, rgba(253,230,138,0.18), rgba(253,230,138,0.06));
+    color: #fef08a; border-color: rgba(253,230,138,0.40);
+    box-shadow: 0 0 20px rgba(253,230,138,0.15), inset 0 0 12px rgba(253,230,138,0.05);
+  }
   .nav-item .icon {
     width: 22px;
     height: 22px;
@@ -786,6 +794,32 @@
   .pq-nv-delta { font-size: .74rem; font-weight: 600; }
   @media (max-width: 900px) { .pq-niveis { grid-template-columns: 1fr; } }
 
+
+  /* botão + para adicionar foto no avatar */
+  .pq-av-wrap { position: relative; width: 56px; height: 56px; flex: none; }
+  .pq-av-add {
+    position: absolute; right: -7px; bottom: -7px; width: 24px; height: 24px; padding: 0; border-radius: 50%;
+    background: var(--neon-cyan); color: #04121c; font: 800 17px/1 Inter, system-ui, sans-serif;
+    border: 2px solid #0a0f1e; cursor: pointer; display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 0 12px rgba(34,211,238,.55); transition: transform .15s;
+  }
+  .pq-av-add:hover { transform: scale(1.15); }
+  .pq-fotos-tools { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+  .pq-fotos-tools button {
+    background: rgba(34,211,238,.08); color: var(--neon-cyan); border: 1px solid rgba(34,211,238,.3);
+    border-radius: 8px; padding: 6px 12px; font-size: .75rem; cursor: pointer;
+  }
+  .pq-fotos-tools button:hover { background: rgba(34,211,238,.18); }
+  /* card de evolução por disciplina na pesquisa */
+  .pq-evo-panel{margin-bottom:16px}
+  .pq-evo-tab{width:100%;border-collapse:collapse;font-size:13px}
+  .pq-evo-tab th{text-align:right;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:#8ba0c0;font-weight:600;padding:9px 12px;border-bottom:1px solid rgba(56,189,248,.28);white-space:nowrap}
+  .pq-evo-tab th:first-child,.pq-evo-tab td:first-child{text-align:left}
+  .pq-evo-tab td{text-align:right;padding:9px 12px;border-bottom:1px solid rgba(148,163,184,.12);font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
+  .pq-evo-tab tr:last-child td{border-bottom:0}
+  .pq-evo-tab td.disc{font-weight:700;color:#f1f5f9}
+  .pq-evo-tab tr.cons td{background:rgba(34,211,238,.05)}
+  .pq-evo-tab td.mt{color:#94a3b8}
   /* card de presenca/faltas na pesquisa */
   .pq-pres { flex-basis: 100%; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
     margin-top: 12px; padding: 10px 14px; border-radius: 12px;
@@ -1537,6 +1571,11 @@
           <div class="pq-sug" id="pqSug" role="listbox"></div>
         </div>
         <div class="busca-sub">Digite parte do nome (sem precisar de acento) e escolha o aluno na lista.</div>
+        <div class="pq-fotos-tools">
+          <button type="button" id="pqFotosExp" title="Baixa um arquivo com as fotos adicionadas neste computador">⬇ Exportar fotos adicionadas</button>
+          <button type="button" id="pqFotosImp" title="Carrega fotos exportadas em outro computador">⬆ Importar fotos</button>
+          <span class="busca-sub" id="pqFotosMsg" style="margin:0;align-self:center"></span>
+        </div>
       </div>
 
       <div id="pqEmpty" class="panel pq-empty">
@@ -1549,6 +1588,12 @@
         <div class="panel"><div class="pq-hero" id="pqHero"></div></div>
         <div class="kpi-row" id="pqKpis"></div>
         <div class="pq-pos" id="pqPos"></div>
+
+        <div class="panel pq-evo-panel">
+          <div class="panel-title"><span class="dot" style="background:var(--neon-cyan);box-shadow:0 0 10px var(--neon-cyan)"></span> Evolução nas Provas Paulistas · todas as disciplinas</div>
+          <div class="table-scroll" id="pqEvoWrap"></div>
+          <div class="busca-sub">Notas em % de acertos. A média da turma e a diferença são da última prova em que o aluno tem nota naquela disciplina. A coluna Evolução compara a primeira com a última prova.</div>
+        </div>
 
         <div class="pq-grid">
           <div class="panel">
@@ -3742,6 +3787,58 @@ function pqPosicoes(k, st) {
   });
 }
 
+// ---- card "Evolução nas Provas Paulistas" (todas as disciplinas) da aba Pesquisa
+function pqEvolucao(k, st) {
+  const PR = ['PP1', 'PP2', 'PP3'];
+  const ROT = { mat:'MAT', port:'PORT', ing:'ING', hist:'HIST', geo:'GEO', cie:'CIE', filo:'FILO', soc:'SOC', bio:'BIO', fis:'FÍS', qui:'QUI', fin:'FIN', tec:'TEC' };
+  const ORD = Object.keys(ROT);
+  const chave = ra => String(ra == null ? '' : ra).replace(/^0+/, '');
+  const f = v => (v == null || isNaN(v)) ? '—' : Number(v).toFixed(1).replace('.', ',');
+  const sn = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(1).replace('.', ',');
+  const cor = v => v == null ? '#64748b' : v < 31 ? '#f43f5e' : v < 54 ? '#f59e0b' : v < 80 ? '#34d399' : '#22d3ee';
+  const media = a => { const v = a.filter(x => x != null && !isNaN(x)); return v.length ? v.reduce((x, y) => x + y, 0) / v.length : null; };
+  const corDif = d => d == null ? '#64748b' : d >= 0 ? '#34d399' : '#fb7185';
+  const comp = (typeof PPCOMP !== 'undefined' && PPCOMP) ? PPCOMP : {};
+
+  // registro do aluno em cada prova (por RA; se não achar, por nome na mesma turma)
+  const doAluno = PR.map(p => {
+    const arr = (comp[p] && comp[p][k]) || [];
+    return arr.find(a => chave(a.ra) === chave(st.ra) && chave(st.ra) !== '')
+      || arr.find(a => a.nome === st.nome) || null;
+  });
+  const mtComp = (p, c) => media(((comp[p] && comp[p][k]) || []).map(a => a[c]));
+  const mtCons = p => media((studentData[k] || []).map(a => a[p.toLowerCase()]));
+
+  // linha do consolidado
+  const cons = PR.map(p => pqNota(st[p.toLowerCase()]));
+  const linhas = [];
+  const linha = (rot, vals, mt, cls) => {
+    const idx = vals.map((v, j) => v == null ? null : j).filter(j => j !== null);
+    const ult = idx.length ? idx[idx.length - 1] : null;
+    const dif = (ult != null && mt != null) ? vals[ult] - mt : null;
+    const evo = idx.length >= 2 ? vals[idx[idx.length - 1]] - vals[idx[0]] : null;
+    return `<tr class="${cls || ''}"><td class="disc">${rot}</td>`
+      + vals.map(v => `<td style="color:${cor(v)}">${f(v)}</td>`).join('')
+      + `<td class="mt">${f(mt)}</td>`
+      + `<td style="color:${corDif(dif)}">${dif == null ? '—' : sn(dif)}</td>`
+      + `<td style="color:${corDif(evo)}">${evo == null ? '—' : (evo > 0 ? '▲ ' : evo < 0 ? '▼ ' : '● ') + sn(evo)}</td></tr>`;
+  };
+  const ultC = cons.map((v, j) => v == null ? null : j).filter(j => j !== null).pop();
+  linhas.push(linha('Consolidado', cons, ultC != null ? mtCons(PR[ultC]) : null, 'cons'));
+
+  ORD.forEach(c => {
+    const vals = doAluno.map(r => (r && r[c] != null) ? r[c] : null);
+    if (vals.every(v => v == null)) return;
+    const ult = vals.map((v, j) => v == null ? null : j).filter(j => j !== null).pop();
+    linhas.push(linha(ROT[c], vals, mtComp(PR[ult], c)));
+  });
+
+  if (linhas.length === 1 && cons.every(v => v == null)) {
+    return '<div class="busca-sub">Sem notas registradas para este aluno.</div>';
+  }
+  return `<table class="pq-evo-tab"><thead><tr><th>Componente</th><th>PP1</th><th>PP2</th><th>PP3</th><th>Média da turma</th><th>Diferença</th><th>Evolução</th></tr></thead><tbody>${linhas.join('')}</tbody></table>`;
+}
+
 function renderPesquisa(foco) {
   const vazio = document.getElementById('pqEmpty');
   const res = document.getElementById('pqResult');
@@ -3819,7 +3916,10 @@ function renderPesquisa(foco) {
       <div class="pq-pres-s">${pres ? `<b>${Math.max(0, Math.round(100 - pres.a))}% de faltas</b> · semana ${pres.s == null ? '—' : pres.s + '%'} · anterior ${pres.sa == null ? '—' : pres.sa + '%'}` : 'chamada não lançada'}</div>
     </div>`;
   document.getElementById('pqHero').innerHTML = `
-    <div class="pq-avatar${foto ? ' foto' : ''}">${foto ? `<img src="${foto}" alt="${escHtml(st.nome || '')}">` : escHtml(iniciais)}</div>
+    <div class="pq-av-wrap">
+      <div class="pq-avatar${foto ? ' foto' : ''}">${foto ? `<img src="${foto}" alt="${escHtml(st.nome || '')}">` : escHtml(iniciais)}</div>
+      <button type="button" class="pq-av-add" id="pqAvAdd" title="${foto ? 'Trocar a foto deste aluno' : 'Adicionar foto deste aluno'}" aria-label="Adicionar ou trocar foto do aluno">+</button>
+    </div>
     <div>
       <div class="pq-name">${escHtml(st.nome || st.ra)}</div>
       <div class="pq-meta">${turmaNome}${st.ra ? ' · RA ' + escHtml(st.ra) : ''}</div>
@@ -3870,6 +3970,8 @@ function renderPesquisa(foco) {
       <div class="pq-pos-sub">pior nota entre ${ref.n} alunos · ${base}</div>${badgeLn}</div></div>`;
   }
   document.getElementById('pqPos').innerHTML = cardTop + cardLn;
+  try { document.getElementById('pqEvoWrap').innerHTML = pqEvolucao(k, st); }
+  catch (e) { document.getElementById('pqEvoWrap').innerHTML = '<div class="busca-sub">Não foi possível montar a evolução deste aluno.</div>'; console.error(e); }
 
   document.getElementById('pqPosTable').innerHTML = pos.map(p => {
     if (p.nota == null) return `<tr><td><strong>${p.rot}</strong></td><td>—</td><td>—</td><td>—</td><td><span style="color:var(--muted)">${p.app === 'consolidado' ? 'menos de 2 provas' : 'sem nota'}</span></td></tr>`;
@@ -5241,5 +5343,89 @@ ${cardEvolucao}
   "122476697": "data:image/jpeg;base64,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"
 };</script>
 <!-- FOTOS:END -->
+<input type="file" id="pqFotoInput" accept="image/*" style="display:none">
+<input type="file" id="pqFotosImpInput" accept=".json,application/json" style="display:none">
+<script>
+/* ===== Fotos adicionadas pelo botão + (guardadas neste navegador) ===== */
+(function () {
+  const KEY = 'raiox_fotos_extra_v1';
+  const lerSalvas = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } };
+  const gravar = obj => { try { localStorage.setItem(KEY, JSON.stringify(obj)); return true; } catch (e) { return false; } };
+  const msg = t => { const m = document.getElementById('pqFotosMsg'); if (m) { m.textContent = t; clearTimeout(msg._t); msg._t = setTimeout(() => { m.textContent = ''; }, 6000); } };
+  window.FOTOS = window.FOTOS || {};
+
+  // aplica as fotos já salvas neste computador (têm prioridade sobre as embutidas)
+  Object.assign(window.FOTOS, lerSalvas());
+
+  // reduz a foto (lado maior 240 px) para caber no armazenamento do navegador
+  function reduzir(file) {
+    return new Promise((ok, erro) => {
+      const rd = new FileReader();
+      rd.onerror = () => erro(new Error('leitura'));
+      rd.onload = () => {
+        const img = new Image();
+        img.onerror = () => erro(new Error('imagem'));
+        img.onload = () => {
+          const L = 240, e = Math.min(1, L / Math.max(img.width, img.height));
+          const c = document.createElement('canvas');
+          c.width = Math.max(1, Math.round(img.width * e)); c.height = Math.max(1, Math.round(img.height * e));
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          ok(c.toDataURL('image/jpeg', 0.8));
+        };
+        img.src = rd.result;
+      };
+      rd.readAsDataURL(file);
+    });
+  }
+
+  const inp = document.getElementById('pqFotoInput');
+  document.addEventListener('click', ev => {
+    if (ev.target.closest('#pqAvAdd')) { inp.value = ''; inp.click(); }
+  });
+  inp.addEventListener('change', async () => {
+    const f = inp.files && inp.files[0];
+    if (!f || typeof pqSel === 'undefined' || !pqSel) return;
+    const st = studentData[pqSel.k][pqSel.i];
+    const ra = String(st.ra);
+    try {
+      const url = await reduzir(f);
+      const salvas = lerSalvas(); salvas[ra] = url;
+      const gravou = gravar(salvas);
+      window.FOTOS[ra] = url;
+      renderPesquisa();
+      msg(gravou ? 'Foto salva neste computador.' : 'Foto aplicada, mas o navegador não deixou salvar (espaço cheio).');
+    } catch (e) { msg('Não consegui ler essa imagem. Tente outro arquivo (JPG ou PNG).'); }
+  });
+
+  // exportar / importar (para levar as fotos de um computador para outro)
+  document.getElementById('pqFotosExp').addEventListener('click', () => {
+    const salvas = lerSalvas(), n = Object.keys(salvas).length;
+    if (!n) { msg('Ainda não há fotos adicionadas neste computador.'); return; }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(salvas)], { type: 'application/json' }));
+    a.download = 'fotos-alunos.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    msg(n + ' foto(s) exportada(s).');
+  });
+  const impInp = document.getElementById('pqFotosImpInput');
+  document.getElementById('pqFotosImp').addEventListener('click', () => { impInp.value = ''; impInp.click(); });
+  impInp.addEventListener('change', () => {
+    const f = impInp.files && impInp.files[0];
+    if (!f) return;
+    const rd = new FileReader();
+    rd.onload = () => {
+      try {
+        const obj = JSON.parse(rd.result), salvas = lerSalvas();
+        let n = 0;
+        Object.keys(obj).forEach(ra => { if (typeof obj[ra] === 'string' && obj[ra].indexOf('data:image') === 0) { salvas[ra] = obj[ra]; window.FOTOS[ra] = obj[ra]; n++; } });
+        const gravou = gravar(salvas);
+        renderPesquisa();
+        msg(n + ' foto(s) importada(s)' + (gravou ? '.' : ', mas não deu para salvar todas neste navegador.'));
+      } catch (e) { msg('Arquivo inválido. Use o arquivo fotos-alunos.json exportado.'); }
+    };
+    rd.readAsText(f);
+  });
+})();
+</script>
 </body>
 </html>
