@@ -787,7 +787,7 @@
   @media (max-width: 900px) { .pq-niveis { grid-template-columns: 1fr; } }
 
   /* card de presenca/faltas na pesquisa */
-  .pq-pres { flex-basis: 100%; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  .pq-pres { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
     margin-top: 12px; padding: 10px 14px; border-radius: 12px;
     border: 1px solid color-mix(in srgb, var(--p) 42%, transparent); border-left: 3px solid var(--p);
     background: var(--pf); }
@@ -865,7 +865,7 @@
   .oc-aluno { color: var(--neon-cyan); cursor: pointer; }
   .oc-aluno:hover { text-decoration: underline; }
   /* faixa de ocorrencias na ficha do aluno (Pesquisa) */
-  .pq-oc { flex-basis: 100%; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  .pq-oc { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
     margin-top: 12px; padding: 10px 14px; border-radius: 12px; cursor: pointer;
     border: 1px solid rgba(251,113,133,.38); border-left: 3px solid #fb7185; background: rgba(251,113,133,.08); }
   .pq-oc.sem { border-color: rgba(52,211,153,.3); border-left-color: #34d399; background: rgba(52,211,153,.07); cursor: default; }
@@ -876,6 +876,10 @@
   .pq-oc-t { font-size: .74rem; color: var(--text); }
   .pq-oc-s { font-size: .72rem; color: var(--muted); margin-left: auto; }
   .pq-oc-s b { color: #fda4af; }
+  /* presenca e ocorrencias lado a lado; empilham em telas estreitas */
+  .pq-linha-dupla { flex-basis: 100%; display: flex; gap: 16px; flex-wrap: wrap; align-items: stretch; margin-top: 12px; }
+  .pq-linha-dupla > .pq-pres, .pq-linha-dupla > .pq-oc { flex: 1 1 0; min-width: 0; margin-top: 0; }
+  @media (max-width: 1100px) { .pq-linha-dupla > .pq-pres, .pq-linha-dupla > .pq-oc { flex-basis: 100%; } }
   @media (max-width: 1200px) { .pq-grid, .pq-pos { grid-template-columns: 1fr; } }
   @media (max-width: 600px) { .pq-pos-card { flex-direction: column; align-items: flex-start; gap: 10px; } .pq-tags { margin-left: 0; } }
 
@@ -4148,8 +4152,7 @@ function renderPesquisa(foco) {
       ${tendencia}
       ${spark}
     </div>
-    ${presCard}
-    ${ocCard}
+    <div class="pq-linha-dupla">${presCard}${ocCard}</div>
     <div class="pq-niveis">${cardsNivel}</div>`;
 
   // ---- KPIs
