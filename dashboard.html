@@ -353,6 +353,9 @@
     border: 1px solid rgba(34,211,238,.4); background: rgba(34,211,238,.12);
   }
   .st-foto.iniciais { display: flex; align-items: center; justify-content: center; font-size: .55rem; font-weight: 700; color: var(--neon-cyan); letter-spacing: .02em; }
+  #turmaStudentsTable tr.st-row { cursor: pointer; }
+  #turmaStudentsTable tr.st-row:hover td { background: rgba(34,211,238,0.08); }
+  #turmaStudentsTable tr.st-row:focus-visible { outline: 2px solid var(--neon-cyan); outline-offset: -2px; }
   .badge {
     display: inline-block;
     padding: 3px 10px;
@@ -3404,7 +3407,7 @@ function renderTurma(key) {
   const stBody = document.getElementById('turmaStudentsTable');
   const stList = (typeof studentData !== 'undefined' && studentData[key]) ? studentData[key] : [];
   stBody.innerHTML = '';
-  stList.forEach(s => {
+  stList.forEach((s, i) => {
     const d21 = (s.pp1!=null && s.pp2!=null) ? (s.pp2 - s.pp1).toFixed(1) : null;
     const d31 = (s.pp1!=null && s.pp3!=null) ? (s.pp3 - s.pp1).toFixed(1) : null;
     let trend = '—';
@@ -3426,7 +3429,7 @@ function renderTurma(key) {
     const avatar = foto
       ? `<img class="st-foto" src="${foto}" alt="">`
       : `<span class="st-foto iniciais">${iniciais}</span>`;
-    stBody.innerHTML += `<tr>
+    stBody.innerHTML += `<tr class="st-row" data-k="${key}" data-i="${i}" tabindex="0" title="Ver ficha de ${s.nome || s.ra}">
       <td><div class="st-aluno">${avatar}<strong>${s.nome || s.ra}</strong></div></td>
       <td>${fmt(s.pp1)}</td>
       <td>${fmt(s.pp2)}</td>
@@ -3437,6 +3440,25 @@ function renderTurma(key) {
     </tr>`;
   });
 }
+
+// clique (ou Enter) na linha da tabela de alunos abre a ficha completa na aba Pesquisa
+(function stRowInit() {
+  const abrir = tr => {
+    if (!tr) return;
+    const k = tr.dataset.k, i = Number(tr.dataset.i);
+    if (!k || isNaN(i) || i < 0) return;
+    if (typeof nvAbrirAluno === 'function') nvAbrirAluno(k, i);
+  };
+  document.addEventListener('click', e => {
+    const tr = e.target.closest && e.target.closest('#turmaStudentsTable tr.st-row');
+    if (tr) abrir(tr);
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const tr = e.target.closest && e.target.closest('#turmaStudentsTable tr.st-row');
+    if (tr) { e.preventDefault(); abrir(tr); }
+  });
+})();
 
 function bestComp(t) {
   const map = {mat:'MAT',port:'PORT',ing:'ING',hist:'HIST',geo:'GEO',cie:'CIE'};
