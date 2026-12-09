@@ -732,6 +732,22 @@
   .pq-nv-delta { font-size: .74rem; font-weight: 600; }
   @media (max-width: 900px) { .pq-niveis { grid-template-columns: 1fr; } }
 
+  /* card de presenca/faltas na pesquisa */
+  .pq-pres { flex-basis: 100%; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    margin-top: 12px; padding: 10px 14px; border-radius: 12px;
+    border: 1px solid color-mix(in srgb, var(--p) 42%, transparent); border-left: 3px solid var(--p);
+    background: var(--pf); }
+  .pq-pres-l { font-size: .64rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+  .pq-pres-v { font-family: 'Orbitron', sans-serif; font-size: 1.5rem; font-weight: 700; line-height: 1; color: var(--p); }
+  .pq-pres-v i { font-style: normal; font-size: .8rem; margin-left: 1px; }
+  .pq-pres-n { font-size: .72rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--p); }
+  .pq-pres-bar { flex: 0 1 240px; min-width: 100px; height: 6px; border-radius: 999px; background: rgba(148,163,184,.18); }
+  .pq-pres-bar i { display: block; height: 100%; border-radius: 999px; background: var(--p); }
+  .pq-pres-s { font-size: .74rem; color: var(--muted); white-space: nowrap; margin-left: auto; }
+  .pq-pres-s b { color: var(--p); font-weight: 800; font-size: .82rem; }
+  .pq-pres.sem { --p: #64748b; --pf: rgba(100,116,139,.1); }
+  @media (max-width: 700px) { .pq-pres-s { white-space: normal; } }
+
   .pq-pos { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
   .pq-pos .panel { margin-bottom: 0; }
   .pq-pos-card { display: flex; align-items: center; gap: 20px; }
@@ -3672,6 +3688,20 @@ function renderPesquisa(foco) {
     const last = pts[pts.length - 1];
     spark = `<svg class="pq-spark" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-label="Evolução nas provas"><polyline points="${pts.map(p => X(p[0]).toFixed(1) + ',' + Y(p[1]).toFixed(1)).join(' ')}" fill="none" stroke="${cs}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${X(last[0]).toFixed(1)}" cy="${Y(last[1]).toFixed(1)}" r="3" fill="${cs}"/></svg>`;
   }
+  // ---- presenca / faltas
+  const _pres = (typeof presencaData !== 'undefined' ? presencaData : []);
+  const pres = _pres.find(p => String(p.ra) === String(st.ra))
+    || _pres.find(p => p.nome === st.nome && p.turma === k);
+  const pCor = pres ? (pres.a >= 85 ? '#34d399' : pres.a >= 75 ? '#f59e0b' : '#f43f5e') : '#64748b';
+  const pFundo = pres ? (pres.a >= 85 ? 'rgba(52,211,153,.10)' : pres.a >= 75 ? 'rgba(245,158,11,.10)' : 'rgba(244,63,94,.12)') : 'rgba(100,116,139,.10)';
+  const pNome = pres ? (pres.a >= 85 ? 'Excelente' : pres.a >= 75 ? 'Atenção' : 'Crítico') : 'Sem registro';
+  const presCard = `<div class="pq-pres${pres ? '' : ' sem'}" style="--p:${pCor};--pf:${pFundo}">
+      <div class="pq-pres-l">Presença anual</div>
+      <div class="pq-pres-v">${pres ? pres.a + '<i>%</i>' : '—'}</div>
+      <div class="pq-pres-n">${pNome}</div>
+      <div class="pq-pres-bar"><i style="width:${pres ? Math.max(1, Math.min(100, pres.a)) : 0}%"></i></div>
+      <div class="pq-pres-s">${pres ? `<b>${Math.max(0, Math.round(100 - pres.a))}% de faltas</b> · semana ${pres.s == null ? '—' : pres.s + '%'} · anterior ${pres.sa == null ? '—' : pres.sa + '%'}` : 'chamada não lançada'}</div>
+    </div>`;
   document.getElementById('pqHero').innerHTML = `
     <div class="pq-avatar">${escHtml(iniciais)}</div>
     <div>
@@ -3682,6 +3712,7 @@ function renderPesquisa(foco) {
       ${tendencia}
       ${spark}
     </div>
+    ${presCard}
     <div class="pq-niveis">${cardsNivel}</div>`;
 
   // ---- KPIs
