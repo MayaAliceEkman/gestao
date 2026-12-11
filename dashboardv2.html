@@ -990,6 +990,8 @@
   #loginGate .lg-brand span { display:block; color:#9b948c; font-size:12px; margin-top:2px; }
   #loginGate h1 { margin:0 0 7px; color:#f6f3ef; font-size:25px; line-height:1.2; letter-spacing:-.03em; }
   #loginGate .lg-intro { margin:0 0 26px; color:#9b948c; font-size:13px; }
+  #loginGate .lg-link { display:block; margin:12px auto 0; border:0; padding:4px; background:transparent; color:#ffad42; font:600 12px Inter,system-ui,sans-serif; cursor:pointer; }
+  #loginGate .lg-link:hover { color:#ffd090; text-decoration:underline; }
   #loginGate label { display:block; margin:16px 0 7px; color:#ded7ce; font-size:12px; font-weight:600; }
   #loginGate input { width:100%; height:46px; border:1px solid #39332d; border-radius:9px; padding:0 13px; outline:none;
     background:#080808; color:#f6f3ef; font:inherit; transition:border-color .18s,box-shadow .18s; }
@@ -5612,19 +5614,31 @@ ${cardEvolucao}
 <!-- FOTOS:END -->
 <input type="file" id="pqFotoInput" accept="image/*" style="display:none">
 <input type="file" id="pqFotosImpInput" accept=".json,application/json" style="display:none">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
 <script>
-/* ===== Fotos adicionadas pelo botão + (guardadas neste navegador) ===== */
+/* ===== Fotos adicionadas pelo botão +: cache local e sincronização Supabase ===== */
 (function () {
+  const SUPABASE_URL = 'https://hsoaabbbthwzxkfwcnrg.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_ZotWnbHMhU2F1P5cLqNliQ_TOdzZ4pM';
+  const OWNER_ID = 'cea41ce2-750c-46e6-b88b-78b529cd7143';
+  const OWNER_EMAIL = 'peimayaaliceekman@gmail.com';
+  const BUCKET = 'dashboard-fotos-alunos';
   const KEY = 'raiox_fotos_extra_v1';
+  const client = window.dashboardSupabase || window.supabase?.createClient(SUPABASE_URL, SUPABASE_KEY, {
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+  });
+  if (!client) return;
+  window.dashboardSupabase = client;
+
   const lerSalvas = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } };
   const gravar = obj => { try { localStorage.setItem(KEY, JSON.stringify(obj)); return true; } catch (e) { return false; } };
-  const msg = t => { const m = document.getElementById('pqFotosMsg'); if (m) { m.textContent = t; clearTimeout(msg._t); msg._t = setTimeout(() => { m.textContent = ''; }, 6000); } };
+  const msg = t => {
+    const m = document.getElementById('pqFotosMsg');
+    if (m) { m.textContent = t; clearTimeout(msg._t); msg._t = setTimeout(() => { m.textContent = ''; }, 9000); }
+  };
   window.FOTOS = window.FOTOS || {};
-
-  // aplica as fotos já salvas neste computador (têm prioridade sobre as embutidas)
   Object.assign(window.FOTOS, lerSalvas());
 
-  // reduz a foto (lado maior 240 px) para caber no armazenamento do navegador
   function reduzir(file) {
     return new Promise((ok, erro) => {
       const rd = new FileReader();
@@ -5635,7 +5649,8 @@ ${cardEvolucao}
         img.onload = () => {
           const L = 240, e = Math.min(1, L / Math.max(img.width, img.height));
           const c = document.createElement('canvas');
-          c.width = Math.max(1, Math.round(img.width * e)); c.height = Math.max(1, Math.round(img.height * e));
+          c.width = Math.max(1, Math.round(img.width * e));
+          c.height = Math.max(1, Math.round(img.height * e));
           c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
           ok(c.toDataURL('image/jpeg', 0.8));
         };
@@ -5644,6 +5659,77 @@ ${cardEvolucao}
       rd.readAsDataURL(file);
     });
   }
+
+  const caminho = ra => String(ra).replace(/[^0-9A-Za-z_-]/g, '_') + '.jpg';
+  const usuarioPermitido = user => user?.id === OWNER_ID && user?.email?.toLowerCase() === OWNER_EMAIL;
+  async function obterUsuarioPermitido() {
+    const { data, error } = await client.auth.getUser();
+    if (error || !usuarioPermitido(data?.user)) throw new Error('Faça login novamente para sincronizar as fotos.');
+    return data.user;
+  }
+  async function enviarDataUrl(ra, dataUrl, upsert = true) {
+    await obterUsuarioPermitido();
+    const blob = await (await fetch(dataUrl)).blob();
+    const { error } = await client.storage.from(BUCKET).upload(caminho(ra), blob, {
+      contentType: 'image/jpeg',
+      upsert
+    });
+    if (error) throw error;
+  }
+  async function comConcorrencia(items, limite, fn) {
+    let prox = 0;
+    const workers = Array.from({ length: Math.min(limite, items.length) }, async () => {
+      while (prox < items.length) {
+        const atual = prox++;
+        await fn(items[atual], atual);
+      }
+    });
+    await Promise.all(workers);
+  }
+  let sincronizando = false;
+  async function sincronizarFotos() {
+    if (sincronizando) return;
+    sincronizando = true;
+    try {
+      await obterUsuarioPermitido();
+      const storage = client.storage.from(BUCKET);
+      const { data: lista, error: erroLista } = await storage.list('', { limit: 1000, sortBy: { column: 'name', order: 'asc' } });
+      if (erroLista) throw erroLista;
+      const existentes = new Set((lista || []).map(x => x.name));
+      const locais = lerSalvas();
+      const paraEnviar = Object.entries(locais).filter(([ra, url]) =>
+        typeof url === 'string' && url.startsWith('data:image/') && !existentes.has(caminho(ra)));
+      if (paraEnviar.length) {
+        msg('Sincronizando ' + paraEnviar.length + ' foto(s) deste computador com o Supabase…');
+        let falhas = 0;
+        await comConcorrencia(paraEnviar, 4, async ([ra, url]) => {
+          try {
+            await enviarDataUrl(ra, url, false);
+            existentes.add(caminho(ra));
+          } catch (e) { falhas++; }
+        });
+        if (falhas) msg(falhas + ' foto(s) não sincronizaram; confira a conexão e tente novamente.');
+      }
+      const caminhos = Array.from(existentes).filter(name => name.endsWith('.jpg'));
+      for (let i = 0; i < caminhos.length; i += 100) {
+        const lote = caminhos.slice(i, i + 100);
+        const { data: urls, error } = await storage.createSignedUrls(lote, 3600);
+        if (error) throw error;
+        (urls || []).forEach(item => {
+          if (!item.signedUrl || item.error) return;
+          const ra = item.path.replace(/\.jpg$/i, '');
+          window.FOTOS[ra] = item.signedUrl;
+        });
+      }
+      if (typeof renderPesquisa === 'function') renderPesquisa();
+      if (paraEnviar.length) msg('Fotos sincronizadas. Elas já aparecem nos outros computadores.');
+    } catch (e) {
+      msg(e?.message || 'Não consegui sincronizar as fotos com o Supabase.');
+    } finally {
+      sincronizando = false;
+    }
+  }
+  window.sincronizarFotosAlunos = sincronizarFotos;
 
   const inp = document.getElementById('pqFotoInput');
   document.addEventListener('click', ev => {
@@ -5659,15 +5745,19 @@ ${cardEvolucao}
       const salvas = lerSalvas(); salvas[ra] = url;
       const gravou = gravar(salvas);
       window.FOTOS[ra] = url;
-      renderPesquisa();
-      msg(gravou ? 'Foto salva neste computador.' : 'Foto aplicada, mas o navegador não deixou salvar (espaço cheio).');
-    } catch (e) { msg('Não consegui ler essa imagem. Tente outro arquivo (JPG ou PNG).'); }
+      if (typeof renderPesquisa === 'function') renderPesquisa();
+      if (!gravou) { msg('Foto aplicada, mas o navegador não conseguiu guardar uma cópia local.'); return; }
+      await enviarDataUrl(ra, url, true);
+      await sincronizarFotos();
+      msg('Foto enviada ao Supabase e disponível nos outros computadores.');
+    } catch (e) {
+      msg('Foto guardada neste computador, mas não sincronizou: ' + (e?.message || 'verifique a conexão.'));
+    }
   });
 
-  // exportar / importar (para levar as fotos de um computador para outro)
   document.getElementById('pqFotosExp').addEventListener('click', () => {
     const salvas = lerSalvas(), n = Object.keys(salvas).length;
-    if (!n) { msg('Ainda não há fotos adicionadas neste computador.'); return; }
+    if (!n) { msg('Ainda não há fotos locais para exportar.'); return; }
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([JSON.stringify(salvas)], { type: 'application/json' }));
     a.download = 'fotos-alunos.json';
@@ -5680,17 +5770,30 @@ ${cardEvolucao}
     const f = impInp.files && impInp.files[0];
     if (!f) return;
     const rd = new FileReader();
-    rd.onload = () => {
+    rd.onload = async () => {
       try {
         const obj = JSON.parse(rd.result), salvas = lerSalvas();
         let n = 0;
-        Object.keys(obj).forEach(ra => { if (typeof obj[ra] === 'string' && obj[ra].indexOf('data:image') === 0) { salvas[ra] = obj[ra]; window.FOTOS[ra] = obj[ra]; n++; } });
+        Object.keys(obj).forEach(ra => {
+          if (typeof obj[ra] === 'string' && obj[ra].startsWith('data:image/')) {
+            salvas[ra] = obj[ra]; window.FOTOS[ra] = obj[ra]; n++;
+          }
+        });
         const gravou = gravar(salvas);
-        renderPesquisa();
-        msg(n + ' foto(s) importada(s)' + (gravou ? '.' : ', mas não deu para salvar todas neste navegador.'));
+        if (typeof renderPesquisa === 'function') renderPesquisa();
+        if (!gravou) { msg(n + ' foto(s) importada(s), mas o armazenamento local está cheio.'); return; }
+        await sincronizarFotos();
+        msg(n + ' foto(s) importada(s) e sincronizadas.');
       } catch (e) { msg('Arquivo inválido. Use o arquivo fotos-alunos.json exportado.'); }
     };
     rd.readAsText(f);
+  });
+
+  client.auth.onAuthStateChange((event, session) => {
+    if (session?.user) setTimeout(() => sincronizarFotos(), 0);
+  });
+  client.auth.getSession().then(({ data }) => {
+    if (data?.session?.user) sincronizarFotos();
   });
 })();
 </script>
@@ -5707,58 +5810,144 @@ ${cardEvolucao}
       <input id="loginPassword" name="password" type="password" placeholder="Digite sua senha" autocomplete="current-password" required>
       <button class="lg-submit" id="loginSubmit" type="submit">Entrar</button>
       <p class="lg-status" id="loginStatus" role="status" aria-live="polite">Verificando sessão…</p>
+      <button type="button" class="lg-link" id="forgotPassword">Esqueci minha senha</button>
     </form>
-orm>
+    <form id="recoveryForm" autocomplete="new-password" hidden>
+      <label for="newPassword">Nova senha</label>
+      <input id="newPassword" type="password" autocomplete="new-password" minlength="8" placeholder="Crie uma nova senha" required>
+      <label for="confirmPassword">Confirme a nova senha</label>
+      <input id="confirmPassword" type="password" autocomplete="new-password" minlength="8" placeholder="Digite novamente" required>
+      <button class="lg-submit" id="recoverySubmit" type="submit">Salvar nova senha</button>
+      <p class="lg-status" id="recoveryStatus" role="status" aria-live="polite"></p>
+    </form>
     <div class="lg-foot">Acesso individual · Raio-X Pedagógico</div>
   </section>
 </div>
 <button id="authLogout" type="button" aria-label="Sair do dashboard">Sair</button>
 <script>
 (() => {
-  // Login local para a tela de acesso do dashboard.
-  // A página é pública no GitHub Pages; isto não substitui autenticação de servidor.
+  const SUPABASE_URL = 'https://hsoaabbbthwzxkfwcnrg.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_ZotWnbHMhU2F1P5cLqNliQ_TOdzZ4pM';
+  const LOGIN_EMAIL = 'peimayaaliceekman@gmail.com';
   const LOGIN_USERNAME = 'gestao';
-  const LOGIN_PASSWORD = atob('TWF5YTAzNjkzNg==');
-  const SESSION_KEY = 'raioXDashboardAccess';
+  const REDIRECT_URL = location.origin + location.pathname;
   const gate = document.getElementById('loginGate');
   const form = document.getElementById('loginForm');
+  const recoveryForm = document.getElementById('recoveryForm');
   const status = document.getElementById('loginStatus');
+  const recoveryStatus = document.getElementById('recoveryStatus');
   const submit = document.getElementById('loginSubmit');
+  const recoverySubmit = document.getElementById('recoverySubmit');
+  const forgot = document.getElementById('forgotPassword');
   const logout = document.getElementById('authLogout');
+  const title = document.getElementById('loginTitle');
+  const intro = document.querySelector('#loginGate .lg-intro');
+  const client = window.dashboardSupabase || window.supabase?.createClient(SUPABASE_URL, SUPABASE_KEY, {
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+  });
+  if (!client) {
+    status.textContent = 'Não foi possível carregar o serviço de acesso. Atualize a página.';
+    status.dataset.error = 'true';
+    submit.disabled = true;
+    return;
+  }
+  window.dashboardSupabase = client;
   const setStatus = (message, error = false) => {
     status.textContent = message;
     status.dataset.error = error ? 'true' : 'false';
   };
+  const isAllowed = user => !!user?.email && user.email.toLowerCase() === LOGIN_EMAIL.toLowerCase();
   const showDashboard = () => {
     document.body.classList.remove('auth-locked');
     gate.hidden = true;
     logout.style.display = 'block';
+    if (typeof window.sincronizarFotosAlunos === 'function') window.sincronizarFotosAlunos();
   };
   const showLogin = () => {
     document.body.classList.add('auth-locked');
     gate.hidden = false;
     logout.style.display = 'none';
   };
+  const showRecovery = () => {
+    recoveryMode = true;
+    showLogin();
+    form.hidden = true;
+    recoveryForm.hidden = false;
+    title.textContent = 'Redefinir senha';
+    intro.textContent = 'Crie uma nova senha para acessar o dashboard.';
+    recoveryStatus.textContent = '';
+  };
+  let recoveryMode = new URLSearchParams(location.hash.slice(1)).get('type') === 'recovery' ||
+    new URLSearchParams(location.search).get('type') === 'recovery';
+  if (recoveryMode) showRecovery();
 
-  if (localStorage.getItem(SESSION_KEY) === 'ok') showDashboard();
-  else showLogin();
+  client.auth.onAuthStateChange((event, session) => {
+    if (event === 'PASSWORD_RECOVERY') { setTimeout(showRecovery, 0); return; }
+    if (recoveryMode) return;
+    if (isAllowed(session?.user)) showDashboard();
+    else if (event === 'SIGNED_OUT') showLogin();
+  });
 
-  form.addEventListener('submit', event => {
+  client.auth.getSession().then(async ({ data, error }) => {
+    if (recoveryMode) return;
+    if (error || !data.session) { showLogin(); setStatus('Informe seu usuário e senha.'); return; }
+    const { data: userData, error: userError } = await client.auth.getUser();
+    if (!userError && isAllowed(userData?.user)) showDashboard();
+    else { await client.auth.signOut(); showLogin(); setStatus('Informe seu usuário e senha.'); }
+  }).catch(() => { showLogin(); setStatus('Informe seu usuário e senha.'); });
+
+  form.addEventListener('submit', async event => {
     event.preventDefault();
-    const username = document.getElementById('loginUsername').value.trim();
+    const username = document.getElementById('loginUsername').value.trim().toLowerCase();
     const password = document.getElementById('loginPassword').value;
-    if (username !== LOGIN_USERNAME || password !== LOGIN_PASSWORD) {
+    if (username !== LOGIN_USERNAME) { setStatus('Usuário ou senha inválidos.', true); return; }
+    submit.disabled = true;
+    setStatus('Validando acesso…');
+    const { data, error } = await client.auth.signInWithPassword({ email: LOGIN_EMAIL, password });
+    submit.disabled = false;
+    if (error || !isAllowed(data?.user)) {
+      if (data?.session) await client.auth.signOut();
       setStatus('Usuário ou senha inválidos.', true);
       return;
     }
-    localStorage.setItem(SESSION_KEY, 'ok');
     form.reset();
     setStatus('');
     showDashboard();
   });
 
-  logout.addEventListener('click', () => {
-    localStorage.removeItem(SESSION_KEY);
+  forgot.addEventListener('click', async () => {
+    forgot.disabled = true;
+    setStatus('Enviando link de redefinição…');
+    const { error } = await client.auth.resetPasswordForEmail(LOGIN_EMAIL, { redirectTo: REDIRECT_URL });
+    forgot.disabled = false;
+    setStatus(error ? 'Não foi possível enviar o link. Tente novamente em alguns minutos.' :
+      'Se a conta estiver ativa, enviaremos um link para o e-mail cadastrado.', !!error);
+  });
+
+  recoveryForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    const password = document.getElementById('newPassword').value;
+    const confirmation = document.getElementById('confirmPassword').value;
+    if (password.length < 8) { recoveryStatus.textContent = 'Use pelo menos 8 caracteres.'; return; }
+    if (password !== confirmation) { recoveryStatus.textContent = 'As senhas não coincidem.'; return; }
+    recoverySubmit.disabled = true;
+    recoveryStatus.textContent = 'Salvando nova senha…';
+    const { error } = await client.auth.updateUser({ password });
+    recoverySubmit.disabled = false;
+    if (error) { recoveryStatus.textContent = 'Não foi possível salvar. Abra novamente o link do e-mail e tente de novo.'; return; }
+    recoveryMode = false;
+    history.replaceState(null, '', location.pathname + location.search);
+    recoveryForm.reset();
+    recoveryForm.hidden = true;
+    form.hidden = false;
+    title.textContent = 'Boas-vindas';
+    intro.textContent = 'Entre com suas credenciais para acessar o dashboard.';
+    setStatus('Senha atualizada.');
+    showDashboard();
+  });
+
+  logout.addEventListener('click', async () => {
+    await client.auth.signOut();
     form.reset();
     setStatus('Sessão encerrada.');
     showLogin();
