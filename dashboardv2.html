@@ -5720,32 +5720,22 @@ ${cardEvolucao}
   </section>
 </div>
 <button id="authLogout" type="button" aria-label="Sair do dashboard">Sair</button>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
 <script>
 (() => {
-  const SUPABASE_URL = 'https://hsoaabbbthwzxkfwcnrg.supabase.co';
-  const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_ZotWnbHMhU2F1P5cLqNliQ_TOdzZ4pM';
-  const LOGIN_EMAIL = 'peimayaaliceekman@gmail.com';
+  // Login local para a tela de acesso do dashboard.
+  // A página é pública no GitHub Pages; isto não substitui autenticação de servidor.
   const LOGIN_USERNAME = 'gestao';
+  const LOGIN_PASSWORD = atob('TWF5YTAzNjkzNg==');
+  const SESSION_KEY = 'raioXDashboardAccess';
   const gate = document.getElementById('loginGate');
   const form = document.getElementById('loginForm');
   const status = document.getElementById('loginStatus');
   const submit = document.getElementById('loginSubmit');
-  const recoveryForm = document.getElementById('recoveryForm');
-  const recoveryStatus = document.getElementById('recoveryStatus');
-  const recoverySubmit = document.getElementById('recoverySubmit');
   const logout = document.getElementById('authLogout');
-  let recoveryMode = new URLSearchParams(location.hash.slice(1)).get('type') === 'recovery' ||
-    new URLSearchParams(location.search).get('type') === 'recovery';
-  const client = window.supabase?.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
-    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
-  });
   const setStatus = (message, error = false) => {
     status.textContent = message;
     status.dataset.error = error ? 'true' : 'false';
   };
-  const isAllowed = session => !!session?.user?.email &&
-    session.user.email.toLowerCase() === LOGIN_EMAIL.toLowerCase();
   const showDashboard = () => {
     document.body.classList.remove('auth-locked');
     gate.hidden = true;
@@ -5756,81 +5746,26 @@ ${cardEvolucao}
     gate.hidden = false;
     logout.style.display = 'none';
   };
-  if (!client) {
-    setStatus('Não foi possível carregar o serviço de login. Atualize a página.', true);
-    submit.disabled = true;
-    return;
-  }
-  const showRecovery = () => {
-    recoveryMode = true;
-    showLogin();
-    form.hidden = true;
-    recoveryForm.hidden = false;
-    document.getElementById('loginTitle').textContent = 'Redefinir senha';
-    document.querySelector('#loginGate .lg-intro').textContent = 'Crie uma nova senha para sua conta.';
-    recoveryStatus.textContent = '';
-  };
-  if (recoveryMode) showRecovery();
-  client.auth.onAuthStateChange((event, session) => {
-    if (event === 'PASSWORD_RECOVERY') { showRecovery(); return; }
-    if (recoveryMode) return;
-    if (isAllowed(session)) showDashboard();
-    else if (event === 'SIGNED_OUT') showLogin();
-  });
-  client.auth.getSession().then(async ({ data, error }) => {
-    if (recoveryMode) { showRecovery(); return; }
-    if (error || !data.session) { showLogin(); setStatus('Informe seu usuário e senha.'); return; }
-    const { data: userData, error: userError } = await client.auth.getUser();
-    if (!userError && userData.user?.email?.toLowerCase() === LOGIN_EMAIL.toLowerCase()) {
-      showDashboard();
-    } else {
-      await client.auth.signOut();
-      showLogin();
-      setStatus('Informe seu usuário e senha.');
-    }
-  }).catch(() => { showLogin(); setStatus('Informe seu usuário e senha.'); });
-  form.addEventListener('submit', async event => {
+
+  if (localStorage.getItem(SESSION_KEY) === 'ok') showDashboard();
+  else showLogin();
+
+  form.addEventListener('submit', event => {
     event.preventDefault();
-    const username = document.getElementById('loginUsername').value.trim().toLowerCase();
+    const username = document.getElementById('loginUsername').value.trim();
     const password = document.getElementById('loginPassword').value;
-    if (username !== LOGIN_USERNAME) { setStatus('Usuário ou senha inválidos.', true); return; }
-    submit.disabled = true;
-    setStatus('Validando acesso…');
-    const { data, error } = await client.auth.signInWithPassword({ email: LOGIN_EMAIL, password });
-    submit.disabled = false;
-    if (error || !isAllowed(data?.session)) {
-      if (data?.session) await client.auth.signOut();
+    if (username !== LOGIN_USERNAME || password !== LOGIN_PASSWORD) {
       setStatus('Usuário ou senha inválidos.', true);
       return;
     }
+    localStorage.setItem(SESSION_KEY, 'ok');
     form.reset();
     setStatus('');
     showDashboard();
   });
-  recoveryForm.addEventListener('submit', async event => {
-    event.preventDefault();
-    const password = document.getElementById('newPassword').value;
-    const confirmation = document.getElementById('confirmPassword').value;
-    if (password.length < 8) { recoveryStatus.textContent = 'Use pelo menos 8 caracteres.'; return; }
-    if (password !== confirmation) { recoveryStatus.textContent = 'As senhas não coincidem.'; return; }
-    recoverySubmit.disabled = true;
-    recoveryStatus.textContent = 'Salvando nova senha…';
-    const { error } = await client.auth.updateUser({ password });
-    recoverySubmit.disabled = false;
-    if (error) { recoveryStatus.textContent = 'Não foi possível salvar. Abra novamente o link do e-mail e tente de novo.'; return; }
-    recoveryMode = false;
-    await client.auth.signOut();
-    history.replaceState(null, '', location.pathname + location.search);
-    recoveryForm.hidden = true;
-    form.hidden = false;
-    document.getElementById('loginTitle').textContent = 'Boas-vindas';
-    document.querySelector('#loginGate .lg-intro').textContent = 'Entre com suas credenciais para acessar o dashboard.';
-    form.reset();
-    setStatus('Senha atualizada. Entre com a nova senha.');
-    showLogin();
-  });
-  logout.addEventListener('click', async () => {
-    await client.auth.signOut();
+
+  logout.addEventListener('click', () => {
+    localStorage.removeItem(SESSION_KEY);
     form.reset();
     setStatus('Sessão encerrada.');
     showLogin();
